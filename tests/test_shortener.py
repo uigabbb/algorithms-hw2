@@ -40,6 +40,17 @@ class URLShortenerTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.shortener.shorten(url)
 
+    def test_accepts_http_and_max_length_url(self):
+        valid_urls = (
+            "http://example.com",
+            "https://example.com/" + "a" * 2028,
+        )
+
+        for url in valid_urls:
+            with self.subTest(url=url[:40]):
+                code = self.shortener.shorten(url)
+                self.assertEqual(self.shortener.expand(code), url)
+
 
 if __name__ == "__main__":
     unittest.main()
