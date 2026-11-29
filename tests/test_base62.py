@@ -34,7 +34,7 @@ class Base62Tests(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(TypeError):
                     decode(value)
-        for value in ("", "abc!", "é"):
+        for value in ("", "abc!", "é", "00", "0a"):
             with self.subTest(value=value):
                 with self.assertRaises(ValueError):
                     decode(value)

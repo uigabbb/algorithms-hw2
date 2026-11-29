@@ -2,7 +2,6 @@
 
 ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 BASE = len(ALPHABET)  # 62
-_INDEX = {ch: i for i, ch in enumerate(ALPHABET)}
 
 
 def encode(n: int) -> str:
@@ -27,12 +26,15 @@ def decode(s: str) -> int:
         raise TypeError("s는 문자열이어야 합니다.")
     if not s:
         raise ValueError("빈 문자열은 디코딩할 수 없습니다.")
+    if len(s) > 1 and s[0] == ALPHABET[0]:
+        raise ValueError("0 이외의 문자열은 앞자리에 0을 포함할 수 없습니다.")
 
     n = 0
     for ch in s:
-        if ch not in _INDEX:
+        digit = ALPHABET.find(ch)
+        if digit == -1:
             raise ValueError(f"base62에 없는 문자입니다: {ch!r}")
-        n = n * BASE + _INDEX[ch]
+        n = n * BASE + digit
     return n
 
 
