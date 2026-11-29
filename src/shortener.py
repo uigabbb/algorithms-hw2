@@ -15,6 +15,7 @@ class URLShortener:
     def __init__(
         self, table_type: Literal["chaining", "linear_probing"] = "chaining"
     ) -> None:
+        self._table_type = table_type
         if table_type == "chaining":
             self._url_to_code: HashTable[str] | LinearProbingTable[str] = (
                 HashTable()
@@ -29,9 +30,18 @@ class URLShortener:
             raise ValueError(f"지원하지 않는 해시 테이블 방식입니다: {table_type!r}")
         self._next_id = 0
 
+    @property
+    def table_type(self) -> Literal["chaining", "linear_probing"]:
+        return self._table_type
+
     def lookup(self, url: str) -> str | None:
         """이미 등록된 URL의 코드를 반환하고, 없으면 None을 반환한다."""
         return self._url_to_code.get(url)
+
+    def url_lookup_cost(self, url: str) -> int:
+        """URL 검색 중 비교한 노드 또는 조사한 슬롯 수를 반환한다."""
+        _, count = self._url_to_code.get_with_comparisons(url)
+        return count
 
     def iter_url_buckets(self) -> Iterator[tuple[tuple[str, str], ...]]:
         """URL-코드 테이블의 버킷 및 체인 순서를 스냅샷으로 제공한다."""

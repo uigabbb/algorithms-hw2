@@ -171,6 +171,12 @@ def _render_home(
 
 
 def _render_table(shortener: URLShortener) -> str:
+    if shortener.table_type == "linear_probing":
+        return _render_linear_probing_table(shortener)
+    return _render_chaining_table(shortener)
+
+
+def _render_chaining_table(shortener: URLShortener) -> str:
     buckets = tuple(shortener.iter_url_buckets())
     rows: list[str] = []
     for bucket_index, bucket in enumerate(buckets):
@@ -237,14 +243,82 @@ def _render_table(shortener: URLShortener) -> str:
     )
 
 
+def _render_linear_probing_table(shortener: URLShortener) -> str:
+    slots = tuple(shortener.iter_url_buckets())
+    rows: list[str] = []
+    for slot_index, slot in enumerate(slots):
+        if not slot:
+            content = '<span class="empty">비어 있음</span>'
+        else:
+            url, code = slot[0]
+            trace = shortener.url_hash_trace(url)
+            hash_value = trace[-1][2] if trace else 0
+            start_index = hash_value % len(slots)
+            probe_count = shortener.url_lookup_cost(url)
+            hash_steps = "".join(
+                "<li><code>"
+                f"U+{ord(character):04X}: ({previous} × 31 + {ord(character)}) "
+                f"mod 2<sup>32</sup> = {current}"
+                "</code></li>"
+                for character, previous, current in trace
+            )
+            short_path = f"/r/{html.escape(code, quote=True)}"
+            content = (
+                '<article class="slot-entry"><dl>'
+                f"<dt>URL 키</dt><dd><code>{html.escape(url)}</code></dd>"
+                f"<dt>짧은 코드</dt><dd><code>{html.escape(code)}</code></dd>"
+                f"<dt>짧은 링크</dt><dd><a href=\"{short_path}\">"
+                f"{short_path}</a></dd>"
+                f"<dt>시작 칸</dt><dd>{start_index}</dd>"
+                f"<dt>들여다본 칸 수</dt><dd>{probe_count}</dd>"
+                "</dl><details><summary>호너 해시 계산 과정</summary>"
+                f"<p>최종 해시 {hash_value}, 시작 칸 "
+                f"{hash_value} mod {len(slots)} = {start_index}, "
+                f"현재 저장 칸 {slot_index}</p>"
+                f"<ol>{hash_steps}</ol></details></article>"
+            )
+
+        rows.append(
+            f"<tr><th scope=\"row\">{slot_index}</th><td>{content}</td></tr>"
+        )
+
+    return (
+        "<!doctype html><html lang=\"ko\"><head><meta charset=\"utf-8\">"
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        "<title>선형 탐지 해시 테이블</title>"
+        "<style>body{font:15px sans-serif;margin:2rem;color:#222}"
+        "table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;"
+        "padding:.7rem;text-align:left;vertical-align:top}th{width:3rem}"
+        ".slot-entry{padding:.7rem;border:1px solid #789;border-radius:.4rem;"
+        "background:#f8fbff}.empty{color:#777}dl{display:grid;"
+        "grid-template-columns:8rem minmax(0,1fr);gap:.4rem}"
+        "dd{margin:0;overflow-wrap:anywhere}code{white-space:pre-wrap}"
+        "details{margin-top:.7rem}li{margin:.25rem 0}"
+        "</style></head><body><h1>선형 탐지 URL → 코드 테이블</h1>"
+        f"<p>슬롯 수: {len(slots)} · URL 수: {sum(map(len, slots))}</p>"
+        '<p><a href="/">URL 단축기로 돌아가기</a></p>'
+        "<table><thead><tr><th>칸 번호</th><th>상태 및 항목</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table></body></html>"
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="URL 단축 웹 서버")
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument(
+        "--table",
+        choices=("chaining", "linear_probing"),
+        default="chaining",
+    )
     arguments = parser.parse_args()
 
+    ShortenerRequestHandler.shortener = URLShortener(table_type=arguments.table)
     with HTTPServer((arguments.host, arguments.port), ShortenerRequestHandler) as server:
-        print(f"URL 단축 서버 실행 중: http://{arguments.host}:{arguments.port}")
+        print(
+            f"URL 단축 서버 실행 중: http://{arguments.host}:{arguments.port} "
+            f"(table={arguments.table})"
+        )
         try:
             server.serve_forever()
         except KeyboardInterrupt:
