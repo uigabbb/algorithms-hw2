@@ -204,11 +204,16 @@ def _render_table(shortener: URLShortener) -> str:
             )
 
         chain = (
-            '<div class="chain">' + "".join(nodes) + "</div>"
+            '<div class="chain">'
+            + "".join(nodes)
+            + '<span class="arrow" aria-label="마지막 노드">→ NULL</span></div>'
             if nodes
-            else '<span class="empty">비어 있음</span>'
+            else '<span class="empty">NULL</span>'
         )
-        rows.append(f"<tr><th scope=\"row\">{bucket_index}</th><td>{chain}</td></tr>")
+        rows.append(
+            f"<tr><th scope=\"row\">{bucket_index}</th><td>"
+            f'<p class="chain-length">체인 길이: {len(bucket)}</p>{chain}</td></tr>'
+        )
 
     return (
         "<!doctype html><html lang=\"ko\"><head><meta charset=\"utf-8\">"
