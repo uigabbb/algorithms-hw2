@@ -33,6 +33,15 @@ class HashTableTests(unittest.TestCase):
             with self.subTest(index=index):
                 self.assertEqual(table.get(f"key-{index}"), f"value-{index}")
 
+    def test_fixed_capacity_disables_growth_and_counts_compared_nodes(self):
+        table = HashTable(bucket_count=1, max_load=None)
+        table.insert("first", 1)
+        table.insert("second", 2)
+
+        self.assertEqual(table.bucket_count, 1)
+        self.assertEqual(table.get_with_comparisons("second"), (2, 2))
+        self.assertEqual(table.get_with_comparisons("missing"), (None, 2))
+
 
 if __name__ == "__main__":
     unittest.main()

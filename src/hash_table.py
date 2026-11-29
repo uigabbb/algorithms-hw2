@@ -14,11 +14,26 @@ class HashTable(Generic[V]):
     _HASH_MODULUS = 2**32
     _HASH_BASE = 31
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        bucket_count: int = _INITIAL_BUCKET_COUNT,
+        max_load: float | None = _LOAD_FACTOR_LIMIT,
+    ) -> None:
+        if not isinstance(bucket_count, int) or isinstance(bucket_count, bool):
+            raise TypeError("버킷 수는 정수여야 합니다.")
+        if bucket_count < 1:
+            raise ValueError("버킷 수는 1 이상이어야 합니다.")
+        if max_load is not None:
+            if not isinstance(max_load, (int, float)) or isinstance(max_load, bool):
+                raise TypeError("최대 적재율은 숫자 또는 None이어야 합니다.")
+            if max_load <= 0:
+                raise ValueError("최대 적재율은 0보다 커야 합니다.")
+
         self._buckets: list[list[tuple[str, V]]] = [
-            [] for _ in range(self._INITIAL_BUCKET_COUNT)
+            [] for _ in range(bucket_count)
         ]
         self._size = 0
+        self._max_load = max_load
 
     @property
     def bucket_count(self) -> int:
@@ -39,18 +54,28 @@ class HashTable(Generic[V]):
 
         bucket.append((key, value))
         self._size += 1
-        if self._size / self.bucket_count > self._LOAD_FACTOR_LIMIT:
+        while (
+            self._max_load is not None
+            and self._size / self.bucket_count > self._max_load
+        ):
             self._resize()
 
     def get(self, key: str) -> V | None:
+        value, _ = self.get_with_comparisons(key)
+        return value
+
+    def get_with_comparisons(self, key: str) -> tuple[V | None, int]:
+        """키의 값과 검색 중 비교한 체인 노드 수를 반환한다."""
         if not isinstance(key, str):
             raise TypeError("키는 문자열이어야 합니다.")
 
         bucket = self._buckets[self._bucket_index(key)]
+        comparisons = 0
         for stored_key, value in bucket:
+            comparisons += 1
             if stored_key == key:
-                return value
-        return None
+                return value, comparisons
+        return None, comparisons
 
     def contains(self, key: str) -> bool:
         if not isinstance(key, str):
