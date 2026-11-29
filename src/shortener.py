@@ -1,18 +1,32 @@
 """메모리 기반 URL 단축기."""
 
 from collections.abc import Iterator
+from typing import Literal
 from urllib.parse import urlsplit
 
 from src.base62 import encode
 from src.hash_table import HashTable
+from src.linear_probing import LinearProbingTable
 
 
 class URLShortener:
     """URL과 base62 코드의 양방향 매핑을 관리한다."""
 
-    def __init__(self) -> None:
-        self._url_to_code: HashTable[str] = HashTable()
-        self._code_to_url: HashTable[str] = HashTable()
+    def __init__(
+        self, table_type: Literal["chaining", "linear_probing"] = "chaining"
+    ) -> None:
+        if table_type == "chaining":
+            self._url_to_code: HashTable[str] | LinearProbingTable[str] = (
+                HashTable()
+            )
+            self._code_to_url: HashTable[str] | LinearProbingTable[str] = (
+                HashTable()
+            )
+        elif table_type == "linear_probing":
+            self._url_to_code = LinearProbingTable()
+            self._code_to_url = LinearProbingTable()
+        else:
+            raise ValueError(f"지원하지 않는 해시 테이블 방식입니다: {table_type!r}")
         self._next_id = 0
 
     def lookup(self, url: str) -> str | None:
