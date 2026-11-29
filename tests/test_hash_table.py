@@ -1,0 +1,38 @@
+import unittest
+
+from src.hash_table import HashTable
+
+
+class HashTableTests(unittest.TestCase):
+    def test_colliding_keys_remain_independently_searchable(self):
+        table = HashTable()
+
+        # "a" and "i" map to the same bucket with the specified hash.
+        table.insert("a", "first")
+        table.insert("i", "second")
+
+        self.assertEqual(table.get("a"), "first")
+        self.assertEqual(table.get("i"), "second")
+        self.assertEqual(len(table), 2)
+
+    def test_grows_only_after_load_factor_exceeds_threshold(self):
+        table = HashTable()
+
+        self.assertEqual(table.bucket_count, 8)
+        for index in range(6):
+            table.insert(f"key-{index}", f"value-{index}")
+
+        self.assertEqual(len(table), 6)
+        self.assertEqual(table.bucket_count, 8)
+
+        table.insert("key-6", "value-6")
+
+        self.assertEqual(len(table), 7)
+        self.assertEqual(table.bucket_count, 16)
+        for index in range(7):
+            with self.subTest(index=index):
+                self.assertEqual(table.get(f"key-{index}"), f"value-{index}")
+
+
+if __name__ == "__main__":
+    unittest.main()
