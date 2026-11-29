@@ -1,5 +1,6 @@
 """메모리 기반 URL 단축기."""
 
+from collections.abc import Iterator
 from urllib.parse import urlsplit
 
 from src.base62 import encode
@@ -17,6 +18,14 @@ class URLShortener:
     def lookup(self, url: str) -> str | None:
         """이미 등록된 URL의 코드를 반환하고, 없으면 None을 반환한다."""
         return self._url_to_code.get(url)
+
+    def iter_url_buckets(self) -> Iterator[tuple[tuple[str, str], ...]]:
+        """URL-코드 테이블의 버킷 및 체인 순서를 스냅샷으로 제공한다."""
+        return self._url_to_code.iter_buckets()
+
+    def url_hash_trace(self, url: str) -> tuple[tuple[str, int, int], ...]:
+        """URL 키의 호너 해시 계산 과정을 반환한다."""
+        return self._url_to_code.hash_trace(url)
 
     def shorten(self, url: str) -> str:
         """유효한 절대 HTTP(S) URL에 코드를 발급하거나 기존 코드를 돌려준다."""

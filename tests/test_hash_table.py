@@ -42,6 +42,20 @@ class HashTableTests(unittest.TestCase):
         self.assertEqual(table.get_with_comparisons("second"), (2, 2))
         self.assertEqual(table.get_with_comparisons("missing"), (None, 2))
 
+    def test_bucket_snapshot_and_horner_trace(self):
+        table = HashTable(bucket_count=8)
+        table.insert("a", "first")
+        table.insert("i", "second")
+
+        self.assertEqual(
+            table.hash_trace("ab"),
+            (("a", 0, 97), ("b", 97, 3105)),
+        )
+        self.assertEqual(
+            tuple(table.iter_buckets())[1],
+            (("a", "first"), ("i", "second")),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

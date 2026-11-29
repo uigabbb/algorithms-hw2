@@ -1,5 +1,6 @@
 """문자열 키를 위한 개별 체이닝 해시 테이블."""
 
+from collections.abc import Iterator
 from typing import Generic, TypeVar
 
 
@@ -41,6 +42,24 @@ class HashTable(Generic[V]):
 
     def __len__(self) -> int:
         return self._size
+
+    def iter_buckets(self) -> Iterator[tuple[tuple[str, V], ...]]:
+        """버킷 순서와 체인 순서를 보존한 읽기 전용 스냅샷을 반환한다."""
+        for bucket in self._buckets:
+            yield tuple(bucket)
+
+    def hash_trace(self, key: str) -> tuple[tuple[str, int, int], ...]:
+        """각 문자에 대해 (문자, 이전 해시, 갱신된 해시)를 반환한다."""
+        if not isinstance(key, str):
+            raise TypeError("키는 문자열이어야 합니다.")
+
+        hash_value = 0
+        trace: list[tuple[str, int, int]] = []
+        for character in key:
+            next_hash_value = self._next_hash_value(hash_value, character)
+            trace.append((character, hash_value, next_hash_value))
+            hash_value = next_hash_value
+        return tuple(trace)
 
     def insert(self, key: str, value: V) -> None:
         if not isinstance(key, str):
@@ -90,10 +109,13 @@ class HashTable(Generic[V]):
     def _bucket_index(self, key: str) -> int:
         hash_value = 0
         for character in key:
-            hash_value = (
-                hash_value * self._HASH_BASE + ord(character)
-            ) % self._HASH_MODULUS
+            hash_value = self._next_hash_value(hash_value, character)
         return hash_value % self.bucket_count
+
+    def _next_hash_value(self, hash_value: int, character: str) -> int:
+        return (
+            hash_value * self._HASH_BASE + ord(character)
+        ) % self._HASH_MODULUS
 
     def _resize(self) -> None:
         old_buckets = self._buckets
