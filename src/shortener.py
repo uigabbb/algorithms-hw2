@@ -1,0 +1,58 @@
+"""메모리 기반 URL 단축기."""
+
+from urllib.parse import urlsplit
+
+from src.base62 import encode
+from src.hash_table import HashTable
+
+
+class URLShortener:
+    """URL과 base62 코드의 양방향 매핑을 관리한다."""
+
+    def __init__(self) -> None:
+        self._url_to_code: HashTable[str] = HashTable()
+        self._code_to_url: HashTable[str] = HashTable()
+        self._next_id = 0
+
+    def lookup(self, url: str) -> str | None:
+        """이미 등록된 URL의 코드를 반환하고, 없으면 None을 반환한다."""
+        return self._url_to_code.get(url)
+
+    def shorten(self, url: str) -> str:
+        """유효한 절대 HTTP(S) URL에 코드를 발급하거나 기존 코드를 돌려준다."""
+        self._validate_url(url)
+
+        existing_code = self._url_to_code.get(url)
+        if existing_code is not None:
+            return existing_code
+
+        code = encode(self._next_id)
+        self._next_id += 1
+        self._url_to_code.insert(url, code)
+        self._code_to_url.insert(code, url)
+        return code
+
+    def expand(self, code: str) -> str:
+        """등록된 코드를 원래 URL로 바꾸고, 미등록 코드는 KeyError로 알린다."""
+        url = self._code_to_url.get(code)
+        if url is None:
+            raise KeyError(code)
+        return url
+
+    @staticmethod
+    def _validate_url(url: str) -> None:
+        if not isinstance(url, str):
+            raise TypeError("URL은 문자열이어야 합니다.")
+        if len(url) > 2048:
+            raise ValueError("URL은 2048자를 넘을 수 없습니다.")
+        if any(character.isspace() for character in url):
+            raise ValueError("URL에 공백을 포함할 수 없습니다.")
+
+        try:
+            parsed = urlsplit(url)
+            hostname = parsed.hostname
+        except ValueError as error:
+            raise ValueError("유효하지 않은 URL입니다.") from error
+
+        if parsed.scheme not in ("http", "https") or not hostname:
+            raise ValueError("URL은 http 또는 https 스킴과 호스트가 필요합니다.")
