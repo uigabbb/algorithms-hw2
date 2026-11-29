@@ -49,6 +49,16 @@ class LinearProbingTableTests(unittest.TestCase):
             with self.subTest(index=index):
                 self.assertEqual(table.get(f"key-{index}"), index)
 
+    def test_failed_search_stops_at_empty_slot_and_counts_it(self):
+        table = LinearProbingTable(bucket_count=8, max_load=None)
+        table.insert("g", 1)  # 7번 칸
+        table.insert("o", 2)  # 7번이 차 있어 0번 칸
+
+        # "a"(97)는 1번 칸에서 시작, 바로 빈칸 → 1칸
+        self.assertEqual(table.get_with_comparisons("a"), (None, 1))
+        # "w"(119)는 7번에서 시작 → 7(g), 0(o), 1(빈칸) → 3칸
+        self.assertEqual(table.get_with_comparisons("w"), (None, 3))
+
     def test_full_fixed_table_terminates_and_rejects_new_key(self):
         table = LinearProbingTable(bucket_count=3, max_load=None)
         for key in ("first", "second", "third"):

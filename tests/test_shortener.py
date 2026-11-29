@@ -66,7 +66,9 @@ class URLShortenerTests(unittest.TestCase):
 
         code = shortener.shorten(url)
         self.assertEqual(shortener.expand(code), url)
-
+    def test_rejects_unknown_table_type(self):
+        with self.assertRaises(ValueError):
+            URLShortener(table_type="cuckoo")
 
 if __name__ == "__main__":
     unittest.main()
